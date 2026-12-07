@@ -709,7 +709,11 @@ export default function App() {
   const [restoreFileName, setRestoreFileName] = useState('')
   const [restoreImporting, setRestoreImporting] = useState(false)
 
-  const [activePage, setActivePage] = useState('dashboard')
+  const [linkedMediaId, setLinkedMediaId] = useState(() => {
+    const id = new URLSearchParams(window.location.search).get('mediaItem')
+    return id && /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(id) ? id : null
+  })
+  const [activePage, setActivePage] = useState(linkedMediaId ? 'media' : 'dashboard')
   const [invitingMemberId, setInvitingMemberId] = useState(null)
   const currentMemberRef = useRef(null)
   const selectedEventIdRef = useRef(selectedEventId)
@@ -6399,9 +6403,18 @@ export default function App() {
         <MemberAreaPage canManageMemberArea={isAdmin} />
       )}
 
-      {activePage === 'media' && (
+      {activePage === 'media' && linkedMediaId && !canViewModule('medien_presse') && (
+        <p>Du hast keine Berechtigung für das Mediencenter.</p>
+      )}
+      {activePage === 'media' && (!linkedMediaId || canViewModule('medien_presse')) && (
+        <>
+        {linkedMediaId && canManageMedia() && (
+          <button type="button" onClick={() => setLinkedMediaId(null)} style={buttonStyle}>
+            Alle Medienbeiträge anzeigen
+          </button>
+        )}
         <MediaPage
-          mediaItems={mediaItems}
+          mediaItems={linkedMediaId && canManageMedia() ? mediaItems.filter(item => item.id === linkedMediaId) : mediaItems}
           canManageMedia={canManageMedia}
           mediaEditingId={mediaEditingId}
           mediaTitle={mediaTitle}
@@ -6459,6 +6472,7 @@ export default function App() {
           editMediaItem={editMediaItem}
           deleteMediaItem={deleteMediaItem}
         />
+        </>
       )}
 
       {activePage === 'virtualBastardKnowledge' && (
